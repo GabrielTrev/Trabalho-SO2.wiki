@@ -21,7 +21,9 @@ struct pipe_inode_info {
 	struct user_struct *user;
 };
 ```
-Em destacando as variáveis dessa estrutura, temos em um primeiro caso a ```mutex```, que é utilizada para garantir exclusão mútua tanto na escrita, quanto na leitura do Pipe. Para realizar essas tarefas temos algumas funções, com destaque na ```void pipe_lock(struct pipe_inode_info *pipe)``` e ```void pipe_unlock(struct pipe_inode_info *pipe)```, que recebe a referência para o Pipe e altera o mutex. 
+Em destacando as variáveis dessa estrutura, temos em um primeiro caso a ```mutex```, utilizada para proteção do Pipe e  assim não se tem o risco de ocorrer uma escrita, enquanto o outro lê por exemplo. Em resumo é utilizada para garantir exclusão mútua tanto na escrita, quanto na leitura do Pipe. 
+Para realizar essas tarefas temos algumas funções, com destaque na ```void pipe_lock(struct pipe_inode_info *pipe)``` e ```void pipe_unlock(struct pipe_inode_info *pipe)```, que recebe a referência para o Pipe e altera o mutex. 
+É utilizada para proteção do Pipe, assim não se tem o risco de um processo conseguir a permissão de escrever no Pipe, enquanto o outro lê por exemplo. 
 
 ```c
 void pipe_lock(struct pipe_inode_info *pipe)
@@ -40,8 +42,9 @@ void pipe_unlock(struct pipe_inode_info *pipe)
 }
 EXPORT_SYMBOL(pipe_unlock);
 ```
-Em relação a variável wait, temos uma lista de espera contendo leitores e escritores que aguardam a vez de utilizar o Pipe. Um exemplo é a função ```void pipe_wait(struct pipe_inode_info *pipe)```, onde um escritor por exemplo, chama esssa rotina e diz que quer esperar uma leitura por exemplo para poder continuar sua escrita. Assim ele unlock e libera o uso do Pipe e assim quando tiver ocorrido a leitura e assim finalizar a espera, ele assume o pipe novamente e continua a escrita.
+Em relação a variável wait, temos uma lista de espera contendo leitores e escritores que aguardam a vez de utilizar o Pipe quando este está vazia ou cheio por exemplo. Um exemplo é a função ```void pipe_wait(struct pipe_inode_info *pipe)```, onde um escritor por exemplo, chama esssa rotina e diz que quer esperar uma leitura por exemplo para poder continuar sua escrita. Assim ele unlock e libera o uso do Pipe e assim quando tiver ocorrido a leitura e assim finalizar a espera, ele assume o pipe novamente e continua a escrita.
 
+```c
 void pipe_wait(struct pipe_inode_info *pipe)
 {
 	DEFINE_WAIT(wait);
@@ -56,3 +59,20 @@ void pipe_wait(struct pipe_inode_info *pipe)
 	finish_wait(&pipe->wait, &wait);
 	pipe_lock(pipe);
 }
+```
+
+
+Em relação as demais variáveis, temos as seguintes definições: 
+@nrbufs: O número de buffers vazios no Pipe.
+@buffers: O número total de buffers.
+@curbuf: Digamos que é o buffer atual, onde será a  próxima escrita.
+@tmp_page: Uma página, “em espera”, para ser utilizada quando for necessário
+@readers: Número de leitores no pipe
+@writers: Número de escritores no pipe
+@waiting_writers: Número de escritores esperando
+@r_counter: Contador de leitura
+@bufs: O próprio buffer struct
+@user: Criador do buffer
+
+
+
