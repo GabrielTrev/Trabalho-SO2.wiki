@@ -76,3 +76,264 @@ Em relação as demais variáveis, temos as seguintes definições:
 
 
 
+4 - Criação do pipe
+	A criação de um pipe é feita pelo usuário a partir das chamadas de sistema pipe e pipe2. A diferença entre as duas chamadas é que o parâmetro flags é configurado automaticamente como 0 na chamada pipe, sendo que ele é especificado na chamada pipe2.
+
+```c
+// Chamada de sistema pipe - chama pipe2 com flags = 0
+SYSCALL_DEFINE1(pipe, int __user *, fildes)
+{
+	return sys_pipe2(fildes, 0);
+}
+```
+
+```c
+// Chamada de sistema pipe2 - responsável pela criação de um novo pipe
+SYSCALL_DEFINE2(pipe2, int __user *, fildes, int, flags)
+{
+	struct file *files[2]; // Vetor de arquivos do pipe (leitura e escrita)
+	int fd[2]; // Vetor de descritores de arquivo
+	
+	int error;
+	
+	// Função principal usada para criacao
+	// Antigamente, era chamada de do_pipe
+	error = __do_pipe_flags(fd, files, flags);
+	if (!error) {
+		// Passa para fildes os descritores alocados
+		// Retorna 0 se nao houver erro
+		if (unlikely(copy_to_user(fildes, fd, sizeof(fd)))) {
+			// Passa por aqui se houver erro	
+			// Remove referencia aos arquivos de pipe
+			fput(files[0]);
+			fput(files[1]);
+			
+			// Desaloca entradas do vetor de arquivos abertos
+			put_unused_fd(fd[0]);
+			put_unused_fd(fd[1]);
+
+			error = -EFAULT;
+		} else {
+			
+			// Atribui entradas do vetor de arquivos aos arquivos de pipe
+			fd_install(fd[0], files[0]);
+			fd_install(fd[1], files[1]);
+		}
+	}
+	return error;
+}
+```
+	A função __do_pipe_flags é responsavel pela criacao dos arquivos do pipe e da alocacao de descritores para entradas nao utilizadas no vetor de arquivos abertos para referenciar esses arquivos.
+
+```c
+// Funcao __do_pipe_flags - chamadas pela syscall para criar pipe
+static int __do_pipe_flags(int *fd, struct file **files, int flags)
+{
+	// Valor de retorno
+	int error;
+	
+	// Descritores dos arquivos de escrita e leitura
+	int fdw, fdr;
+	
+	// Possiveis flags:
+	// 		O_CLOEXEC: arquivos sao fechados, no caso de chamada exec
+	//  	O_NONBLOCK: leitura e escrita sao nao bloqueantes
+	// 		O_DIRECT: escrita e feita em packet mode
+	// Faz verificacao das flags, retorna EINVAL se houver valor invalido
+	if (flags & ~(O_CLOEXEC | O_NONBLOCK | O_DIRECT))
+		return -EINVAL;
+
+	// Cria os arquivos do pipe - referenciado por files
+	error = create_pipe_files(files, flags);
+	if (error)
+		return error;
+	
+	// Aloca uma entrada no vetor de arquivos abertos para a leitura
+	error = get_unused_fd_flags(flags);
+	if (error < 0)
+		goto err_read_pipe;
+	fdr = error;
+	
+	// Aloca uma entrada no vetor de arquivos abertos para a escrita
+	error = get_unused_fd_flags(flags);
+	if (error < 0)
+		goto err_fdr;
+	fdw = error;
+
+	audit_fd_pair(fdr, fdw);
+	
+	fd[0] = fdr;
+	fd[1] = fdw;
+	return 0;
+
+ err_fdr:
+	// caso a alocacao de fdw tenha sido mal sucedida, libera a entrada de fdr
+	put_unused_fd(fdr);
+
+ err_read_pipe:
+
+	// Libera os arquivos criados
+	fput(files[0]);
+	fput(files[1]);
+	return error;
+}
+```
+
+	O pipe é visto pelo processo como se fosse um arquivo comum. Isso é possível porque sua estrutura é encapsulada em uma estrutura de arquivo comum. Portanto, na criação do pipe, deve-se alocar e inicializar a estrutura de informações do pipe, as estruturas necessárias para o arquivo e encapsular as informações do pipe dentro dessa estrutura de arquivo.
+	A função create_pipe_files é responsável para criar a estrutura do pipe, alocar os arquivos de leitura e escrita e alocar um inode para referenciar esses arquivos em um sistema de arquivos. Além de alocar essas estruturas, a função também as inicializa, fazendo, por exemplo, com que as operações padrão em um arquivo sejam redirecionadas para as operações padrão do pipe, que são definidas em pipefifo_fops.
+
+```c
+// create_pipe_files - aloca e inicializa arquivos de pipe
+int create_pipe_files(struct file **res, int flags)
+{
+	// Valor de retorno
+	int err;
+	
+	// Aloca um inode para o pipe
+	struct inode *inode = get_pipe_inode();
+	
+	// Arquivo auxiliar (usado para o arquivo de escrita)
+	struct file *f;
+
+	// Caminho para o arquivo de pipe - estrutura path
+	// struct path {
+	// 		struct vfsmount *mnt;
+	// 		struct dentry *dentry;
+	// }
+	struct path path;
+	
+	// Nome para a dentry do inode do pipe
+	static struct qstr name = { .name = "" };
+
+	if (!inode)
+		return -ENFILE;
+
+	err = -ENOMEM;
+	
+	// Aloca uma directory entry no filesystem do pipe
+	path.dentry = d_alloc_pseudo(pipe_mnt->mnt_sb, &name);
+	if (!path.dentry)
+		goto err_inode;
+
+	// Referencia o mount utilizado em path
+	// struct vfsmount {
+	// 		struct dentry *mnt_root; // Entrada do diretorio raiz
+	// 		struct super_block *mnt_sb; // Superbloco do sistema de arquivos
+	// 		int mnt_flags
+	// };
+	path.mnt = mntget(pipe_mnt);
+
+	// Associa o inode a dentry
+	d_instantiate(path.dentry, inode);
+
+	// Aloca o arquivo de escrita
+	// Observar que as operacoes padrao sao passadas por pipefifo_fops
+	f = alloc_file(&path, FMODE_WRITE, &pipefifo_fops);
+	if (IS_ERR(f)) {
+		err = PTR_ERR(f);
+		goto err_dentry;
+	}
+
+	// Configura as flags de O_NONBLOCK e O_DIRECT no arquivo de escrita
+	f->f_flags = O_WRONLY | (flags & (O_NONBLOCK | O_DIRECT));
+	f->private_data = inode->i_pipe;
+	
+	// Aloca o arquivo de leitura
+	// Observar que as operacoes padrao sao passadas por pipefifo_fops
+	res[0] = alloc_file(&path, FMODE_READ, &pipefifo_fops);
+	if (IS_ERR(res[0])) {
+		err = PTR_ERR(res[0]);
+		goto err_file;
+	}
+
+	// Incrementa o numero de referencias nos membros do path
+	path_get(&path);
+
+	// As informacoes do pipe sao armazenadas em private_data no arquivo
+	// Configura a flag de O_NONBLOCK no arquivo de leitura
+	res[0]->private_data = inode->i_pipe;
+	res[0]->f_flags = O_RDONLY | (flags & O_NONBLOCK);
+	
+	res[1] = f;
+	return 0;
+
+err_file:
+	// Caso haja falha na alocacao do segundo arquivo, desaloca o primeiro
+	put_filp(f);
+err_dentry:
+	// Desaloca as estruturas de pipe_inode_info e path
+	free_pipe_info(inode->i_pipe);
+	path_put(&path);
+	return err;
+
+err_inode:
+	// Desaloca es estruturas de pipe_inode_info e path
+	free_pipe_info(inode->i_pipe);
+	iput(inode);
+	return err;
+}
+```
+
+	A função get_pipe_inode, além de alocar e inicializar e estrutura de inode que referencia o pipe, aloca e inicializa a estrutura pipe_inode_info, contendo as informações do pipe. As informações do pipe serão passadas depois para os arquivos de leitura e saida, para seus campos private_data, que serão usadas nas operações de leitura e escrita.
+
+```c
+// get_pipe_inode - aloca e inicializa um inode para o pipe
+// Tambem inicializa a estrutura pipe_inode_info e seus buffers
+static struct inode * get_pipe_inode(void)
+{
+	// Declara e aloca um inode
+	struct inode *inode = new_inode_pseudo(pipe_mnt->mnt_sb);
+	
+	// Declara um ponteiro para estrutura de informacoes do pipe
+	struct pipe_inode_info *pipe;
+
+	// Verifica alocacao do inode
+	if (!inode)
+		goto fail_inode;
+
+	inode->i_ino = get_next_ino();
+
+	// Aloca a estrutura de informacoes do pipe
+	pipe = alloc_pipe_info();
+	if (!pipe)
+		goto fail_iput;
+	
+	// Referencia as informacoes do pipe no inode
+	inode->i_pipe = pipe;
+	
+	// Inicializa o numero de arquivos que referenciam o pipe como 2
+	pipe->files = 2;
+
+	// Inicializa o numero de leitores e escritores do pipe como 1
+	pipe->readers = pipe->writers = 1;
+	
+	// Referencia as operacoes do pipe no inode
+	inode->i_fop = &pipefifo_fops;
+
+	/*
+	 * Mark the inode dirty from the very beginning,
+	 * that way it will never be moved to the dirty
+	 * list because "mark_inode_dirty()" will think
+	 * that it already _is_ on the dirty list.
+	 */
+	inode->i_state = I_DIRTY;
+	
+	// Configura o modo do inode
+	inode->i_mode = S_IFIFO | S_IRUSR | S_IWUSR;
+	// Configura o user id e o group id do inode com os valores correntes
+	inode->i_uid = current_fsuid();
+	inode->i_gid = current_fsgid();
+
+	// Configura as datas de modificacao acesso e mudanca com as datas atuais
+	inode->i_atime = inode->i_mtime = inode->i_ctime = current_time(inode);
+
+	return inode;
+
+fail_iput:
+	// Desaloca o inode em caso de erro
+	iput(inode);
+
+fail_inode:
+	return NULL;
+}
+```
