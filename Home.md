@@ -60,7 +60,7 @@ void pipe_wait(struct pipe_inode_info *pipe)
 	pipe_lock(pipe);
 }
 ```
-Ou outra variável que iremos dar destaque, é @tmp_page 
+Uma outra variável que iremos dar destaque, é a ```@tmp_page``` que possui o intuito de reserva uma página, alocada, disponível para ser utilizada por um buffer. 
 
 
 ```Java
