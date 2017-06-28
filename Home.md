@@ -79,7 +79,7 @@ Em relação as demais variáveis, temos as seguintes definições:
 
 
 4 - Criação do pipe
-	A criação de um pipe é feita pelo usuário a partir das chamadas de sistema pipe e pipe2. A diferença entre as duas chamadas é que o parâmetro flags é configurado automaticamente como 0 na chamada pipe, sendo que ele é especificado na chamada pipe2.
+	A criação de um pipe é feita pelo usuário a partir das chamadas de sistema pipe e pipe2. A diferença entre as duas chamadas é que o parâmetro flags é configurado automaticamente como 0 na chamada pipe, enquanto, na chamada pipe2, ele é passado como argumento.
 
 ```c
 // Chamada de sistema pipe - chama pipe2 com flags = 0
@@ -184,7 +184,7 @@ static int __do_pipe_flags(int *fd, struct file **files, int flags)
 	
 O pipe é visto pelo processo como se fosse um arquivo comum. Isso é possível porque sua estrutura é encapsulada em uma estrutura de arquivo comum. Portanto, na criação do pipe, deve-se alocar e inicializar a estrutura de informações do pipe, as estruturas necessárias para o arquivo e encapsular as informações do pipe dentro dessa estrutura de arquivo.
 	
-A função create_pipe_files é responsável para criar a estrutura do pipe, alocar os arquivos de leitura e escrita e alocar um inode para referenciar esses arquivos em um sistema de arquivos. Além de alocar essas estruturas, a função também as inicializa, fazendo, por exemplo, com que as operações padrão em um arquivo sejam redirecionadas para as operações padrão do pipe, que são definidas em pipefifo_fops.
+A função create_pipe_files é responsável por criar a estrutura do pipe, alocar os arquivos de leitura e escrita e alocar um inode para referenciar esses arquivos em um sistema de arquivos. Além de alocar essas estruturas, a função também as inicializa, fazendo, por exemplo, com que as operações padrão em um arquivo sejam redirecionadas para as operações padrão do pipe, que são definidas em pipefifo_fops.
 
 ```c
 // create_pipe_files - aloca e inicializa arquivos de pipe
