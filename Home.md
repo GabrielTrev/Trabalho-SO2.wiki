@@ -60,7 +60,25 @@ void pipe_wait(struct pipe_inode_info *pipe)
 	pipe_lock(pipe);
 }
 ```
-Uma outra variável que iremos dar destaque, é a ```@tmp_page``` que possui o intuito de reserva uma página, alocada, disponível para ser utilizada por um buffer. 
+Uma outra variável que iremos dar destaque, é a ```@tmp_page``` que possui o intuito de reserva uma página, alocada, disponível para ser utilizada por um buffer. No código abaixo por exemplo, temos que se uma página referenciada pelo buffer não é mais utilizada pelo pipe e se a página reservada para alocação estiver não referenciada. Esta página, tmp_page, recebe a referencia da página não utilizada, e assim, passa a ter uma referência para futuras posições do cache.  
+
+```c
+static void anon_pipe_buf_release(struct pipe_inode_info *pipe,
+				  struct pipe_buffer *buf)
+{
+	struct page *page = buf->page;
+
+	/*
+	 * If nobody else uses this page, and we don't already have a
+	 * temporary page, let's keep track of it as a one-deep
+	 * allocation cache. (Otherwise just release our reference to it)
+	 */
+	if (page_count(page) == 1 && !pipe->tmp_page)
+		pipe->tmp_page = page;
+	else
+		put_page(page);
+}
+```
 
 
 ```Java
