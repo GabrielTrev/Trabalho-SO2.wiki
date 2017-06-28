@@ -60,20 +60,22 @@ void pipe_wait(struct pipe_inode_info *pipe)
 	pipe_lock(pipe);
 }
 ```
+Ou outra variável que iremos dar destaque, é @tmp_page 
 
 
+```Java
 Em relação as demais variáveis, temos as seguintes definições: 
 @nrbufs: O número de buffers vazios no Pipe.
 @buffers: O número total de buffers.
 @curbuf: Digamos que é o buffer atual, onde será a  próxima escrita.
-@tmp_page: Uma página, “em espera”, para ser utilizada quando for necessário
+@tmp_page: Uma página, “em espera”, para ser utilizada quando necessário
 @readers: Número de leitores no pipe
 @writers: Número de escritores no pipe
 @waiting_writers: Número de escritores esperando
 @r_counter: Contador de leitura
 @bufs: O próprio buffer struct
-@user: Criador do buffer
-
+@user: Cria o buffer
+```
 
 
 4 - Criação do pipe
