@@ -138,9 +138,9 @@ static int __do_pipe_flags(int *fd, struct file **files, int flags)
 	int fdw, fdr;
 	
 	// Possiveis flags:
-	// 		O_CLOEXEC: arquivos sao fechados, no caso de chamada exec
+	// 	O_CLOEXEC: arquivos sao fechados, no caso de chamada exec
 	//  	O_NONBLOCK: leitura e escrita sao nao bloqueantes
-	// 		O_DIRECT: escrita e feita em packet mode
+	// 	O_DIRECT: escrita e feita em packet mode
 	// Faz verificacao das flags, retorna EINVAL se houver valor invalido
 	if (flags & ~(O_CLOEXEC | O_NONBLOCK | O_DIRECT))
 		return -EINVAL;
