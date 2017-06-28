@@ -1,6 +1,25 @@
+3 - Estrutura de Dados 
 
+O Pipe possui uma estrutura essencial, ```pipe_inode_info``` , que faz parte das estruturas dos arquivos de Pipe, como por exemplo o inode.
+Abaixo, temos a implementação dessa estrutura:
 
-Estrutura de Dados 
+```c
+struct pipe_inode_info {
+	struct mutex mutex;
+	wait_queue_head_t wait;
+	unsigned int nrbufs, curbuf, buffers;
+	unsigned int readers;
+	unsigned int writers;
+	unsigned int files;
+	unsigned int waiting_writers;
+	unsigned int r_counter;
+	unsigned int w_counter;
+	struct page *tmp_page;
+	struct fasync_struct *fasync_readers;
+	struct fasync_struct *fasync_writers;
+	struct pipe_buffer *bufs;
+	struct user_struct *user;
+};
+```
+Em destacando as variáveis dessa estrutura, temos em um primeiro caso a ```mutex```, que é utilizada para garantir exclusão mútua 
 
-O Pipe possui uma estruta essencial, pipe_inode_info, onde o seu funcionamento é baseado na estrutura de um arquivo, em específico um i-node. 
-Antes de detalhar a estrutura vamos esquematizar o funcionamento de um Pipe assim chegar. Na criação do um Pi
