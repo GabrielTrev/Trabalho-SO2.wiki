@@ -123,7 +123,7 @@ SYSCALL_DEFINE2(pipe2, int __user *, fildes, int, flags)
 	return error;
 }
 ```
-	A função __do_pipe_flags é responsavel pela criacao dos arquivos do pipe e da alocacao de descritores para entradas nao utilizadas no vetor de arquivos abertos para referenciar esses arquivos.
+A função __do_pipe_flags é responsavel pela criacao dos arquivos do pipe e da alocacao de descritores para entradas nao utilizadas no vetor de arquivos abertos para referenciar esses arquivos.
 
 ```c
 // Funcao __do_pipe_flags - chamadas pela syscall para criar pipe
@@ -179,8 +179,10 @@ static int __do_pipe_flags(int *fd, struct file **files, int flags)
 }
 ```
 
-	O pipe é visto pelo processo como se fosse um arquivo comum. Isso é possível porque sua estrutura é encapsulada em uma estrutura de arquivo comum. Portanto, na criação do pipe, deve-se alocar e inicializar a estrutura de informações do pipe, as estruturas necessárias para o arquivo e encapsular as informações do pipe dentro dessa estrutura de arquivo.
-	A função create_pipe_files é responsável para criar a estrutura do pipe, alocar os arquivos de leitura e escrita e alocar um inode para referenciar esses arquivos em um sistema de arquivos. Além de alocar essas estruturas, a função também as inicializa, fazendo, por exemplo, com que as operações padrão em um arquivo sejam redirecionadas para as operações padrão do pipe, que são definidas em pipefifo_fops.
+	
+O pipe é visto pelo processo como se fosse um arquivo comum. Isso é possível porque sua estrutura é encapsulada em uma estrutura de arquivo comum. Portanto, na criação do pipe, deve-se alocar e inicializar a estrutura de informações do pipe, as estruturas necessárias para o arquivo e encapsular as informações do pipe dentro dessa estrutura de arquivo.
+	
+A função create_pipe_files é responsável para criar a estrutura do pipe, alocar os arquivos de leitura e escrita e alocar um inode para referenciar esses arquivos em um sistema de arquivos. Além de alocar essas estruturas, a função também as inicializa, fazendo, por exemplo, com que as operações padrão em um arquivo sejam redirecionadas para as operações padrão do pipe, que são definidas em pipefifo_fops.
 
 ```c
 // create_pipe_files - aloca e inicializa arquivos de pipe
@@ -274,7 +276,8 @@ err_inode:
 }
 ```
 
-	A função get_pipe_inode, além de alocar e inicializar e estrutura de inode que referencia o pipe, aloca e inicializa a estrutura pipe_inode_info, contendo as informações do pipe. As informações do pipe serão passadas depois para os arquivos de leitura e saida, para seus campos private_data, que serão usadas nas operações de leitura e escrita.
+	
+A função get_pipe_inode, além de alocar e inicializar e estrutura de inode que referencia o pipe, aloca e inicializa a estrutura pipe_inode_info, contendo as informações do pipe. As informações do pipe serão passadas depois para os arquivos de leitura e saida, para seus campos private_data, que serão usadas nas operações de leitura e escrita.
 
 ```c
 // get_pipe_inode - aloca e inicializa um inode para o pipe
