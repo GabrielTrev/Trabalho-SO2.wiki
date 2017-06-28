@@ -360,3 +360,73 @@ fail_inode:
 	return NULL;
 }
 ```
+
+```c
+// alloc_pipe_info - aloca e inicializa informacoes do pipe
+struct pipe_inode_info *alloc_pipe_info(void)
+{
+	struct pipe_inode_info *pipe;
+
+	// #define PIPE_DEF_BUFFERS	16
+	unsigned long pipe_bufs = PIPE_DEF_BUFFERS;
+
+	struct user_struct *user = get_current_user();
+	unsigned long user_bufs;
+
+	// Aloca estrutura de informacoes de pipe
+	pipe = kzalloc(sizeof(struct pipe_inode_info), GFP_KERNEL_ACCOUNT);
+	if (pipe == NULL)
+		goto out_free_uid;
+
+	// static inline bool capable(int cap)
+	// {
+	//		return true;
+	// }
+	// Redefine o numero de buffers se o tamanho maximo de pipe for definido
+	// para um valor menor do que 64kB
+	if (pipe_bufs * PAGE_SIZE > pipe_max_size && !capable(CAP_SYS_RESOURCE))
+		pipe_bufs = pipe_max_size >> PAGE_SHIFT;
+
+	// Soma o numero de buffers de pipe na quantidade contabilizada para
+	// o usuario
+	user_bufs = account_pipe_buffers(user, 0, pipe_bufs);
+
+	// Se a quantidade de buffers passar do soft limit para o usuario, 
+	// aloca apenas um buffer
+	if (too_many_pipe_buffers_soft(user_bufs)) {
+		user_bufs = account_pipe_buffers(user, pipe_bufs, 1);
+		pipe_bufs = 1;
+	}
+	
+	// Verifica se a quantidade passo do hard limit
+	if (too_many_pipe_buffers_hard(user_bufs))
+		goto out_revert_acct;
+
+	// Aloca o vetor de buffers do pipe
+	pipe->bufs = kcalloc(pipe_bufs, sizeof(struct pipe_buffer),
+			     GFP_KERNEL_ACCOUNT);
+	
+	if (pipe->bufs) {
+		// Inicializa a fila de espera
+		init_waitqueue_head(&pipe->wait);
+		
+		// Inicializa a quantidade de leitores e escritores como 1
+		pipe->r_counter = pipe->w_counter = 1;
+		
+		// Inicializa a quantidade de buffers do pipe, o usuario corrente
+		// e o mutex
+		pipe->buffers = pipe_bufs;
+		pipe->user = user;
+		mutex_init(&pipe->mutex);
+		return pipe;
+	}
+
+out_revert_acct:
+	// Subtrai os buffers de pipe do usuario
+	(void) account_pipe_buffers(user, pipe_bufs, 0);
+	kfree(pipe);
+out_free_uid:
+	free_uid(user);
+	return NULL;
+}
+```
