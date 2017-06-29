@@ -33,6 +33,8 @@ As flags que podem ser passadas como parâmetro são as seguintes:
 
 ### O_CLOEXEC
 
+Realiza o fechamento automático do pipe quando a chamada de sistema exec() é executada.
+
 ### O_DIRECT
 
 ### O_NONBLOCK
