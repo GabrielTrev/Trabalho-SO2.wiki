@@ -12,10 +12,13 @@ $ ls | more
 
 O output padrão do primeiro processo  ```ls``` é redirecionado para o pipe e o segundo processo ```more``` passa a receber em seu input os dados desse mesmo pipe.
 
-Pipes may be considered open files that have no corresponding image in the mounted filesystems. A process creates a new pipe by means of the pipe( ) system call, which returns a pair of file descriptors ; the process may then pass these descriptors to its descendants through fork( ) , thus sharing the pipe with them. The processes can read from the pipe by using the read( ) system call with the first file descriptor; likewise, they can write into the pipe by using the write( ) system call with the second file descriptor.
+Pipes podem ser considerados arquivos abertos sem uma imagem correspondente no sistema de arquivos montados. Um processo cria um novo pipe através da chamada de sistema pipe(), que retorna um par de file descriptors. O processo, então, compartilha esse descritores aos seus descendentes através de um fork(). O processo realiza a leitura do pipe através da chamada de sistema read() e a escrita no pipe através da write().
 
-POSIX defines only half-duplex pipes , so even though the pipe( ) system call returns two file descriptors, each process must close one before using the other. If a two-way flow of data is required, the processes must use two different pipes by invoking pipe( ) twice.
+Colocar imagem do shell realizando os forks
 
+POSIX define pipes como half-duplex, ou seja, mesmo que a chamada de sistema retorne dois descritores de arquivo, cada processo deveria fechar um antes de usar o outro. Caso não o faça, pode acontecer de não encontrar EOF ou de esperar por muito tempo pra poder escrever.
+
+Mostrar como isso ocorre no código
 
 ## 2. Chamada de sistema
 
@@ -34,7 +37,9 @@ As flags que podem ser passadas como parâmetro são as seguintes:
 
 ### O_NONBLOCK
 
-No vetor de arquivos abertos do processo, a posição indicada por pfd[0] é aberta apenas para leitura (O_RDONLY) e a posição pfd[1] é aberta apenas para escrita (O_WRONLY). Assim, um pipe é usado tipicamente para que um processo escreva dados e outro os leia.
+No vetor de arquivos abertos do processo, a posição indicada por pfd[0] é aberta apenas para leitura (O_RDONLY) e a posição pfd[1] é aberta apenas para escrita (O_WRONLY). Assim, não é possível escrever em pfd[0] ou ler de pfd[1].
+
+Mostrar no código porque não é possível.
 
 ## 3. Estrutura de Dados 
 
