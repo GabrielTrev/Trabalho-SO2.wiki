@@ -534,6 +534,7 @@ static ssize_t pipe_read(struct kiocb *iocb, struct iov_iter *to)
         //Bloqueia o mutex do pipe.
 	__pipe_lock(pipe);
 	for (;;) {
+                //Verifica se há algum buffer a ser lido.
 		int bufs = pipe->nrbufs;
 		if (bufs) {
 			int curbuf = pipe->curbuf;
@@ -542,6 +543,8 @@ static ssize_t pipe_read(struct kiocb *iocb, struct iov_iter *to)
 			size_t written;
 			int error;
 
+                        //Caso possua mais bytes no buffer que os solicitados
+                        //substitui o valor de chars.
 			if (chars > total_len)
 				chars = total_len;
 
@@ -552,6 +555,7 @@ static ssize_t pipe_read(struct kiocb *iocb, struct iov_iter *to)
 				break;
 			}
 
+                        //Chama a função que efetivamente copia os dados para o user space.
 			written = copy_page_to_iter(buf->page, buf->offset, chars, to);
 			if (unlikely(written < chars)) {
 				if (!ret)
