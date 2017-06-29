@@ -80,11 +80,9 @@ static void anon_pipe_buf_release(struct pipe_inode_info *pipe,
 }
 ```
 
-
-
+Em relação as demais variáveis, temos as seguintes definições: 
 
 ```Java
-Em relação as demais variáveis, temos as seguintes definições: 
 @waiting_writers: Número de escritores esperando
 @r_counter: Contador de leitura
 @w_counter: Contador de escrita
