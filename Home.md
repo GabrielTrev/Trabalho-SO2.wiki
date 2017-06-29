@@ -207,6 +207,8 @@ pipe_read(struct kiocb *iocb, struct iov_iter *to){
 pipe_write(struct kiocb *iocb, struct iov_iter *from)
 {
 ...
+if (bufs < pipe->buffers)
+			continue;
 if (filp->f_flags & O_NONBLOCK) {
 			if (!ret)
 				ret = -EAGAIN;
