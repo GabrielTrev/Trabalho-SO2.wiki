@@ -35,6 +35,25 @@ As flags que podem ser passadas como parâmetro são as seguintes:
 
 Realiza o fechamento automático do pipe quando a chamada de sistema exec() é executada.
 
+Em fs/file.c
+
+```c
+int __alloc_fd(struct files_struct *files, unsigned start, unsigned end, unsigned flags)
+{
+...
+	if (flags & O_CLOEXEC)
+		__set_close_on_exec(fd, fdt);
+	else
+		__clear_close_on_exec(fd, fdt);
+...
+```
+```c
+static inline void __set_close_on_exec(unsigned int fd, struct fdtable *fdt)
+{
+	__set_bit(fd, fdt->close_on_exec);
+}
+```
+
 ### O_DIRECT
 
 ### O_NONBLOCK
