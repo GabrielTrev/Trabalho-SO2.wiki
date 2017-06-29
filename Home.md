@@ -29,10 +29,12 @@ int pipe (int pipefd[2]);
 int pipe2 (int pipefd[2], int flags);
 ```
 
+Em include/linux/syscalls.h
 ```c
 asmlinkage long sys_pipe2(int __user *fildes, int flags);
 ```
 
+Em /asm/unistd.h
 ```c
 #define __NR_pipe2				311
 __SYSCALL(311, sys_pipe2, 2)
