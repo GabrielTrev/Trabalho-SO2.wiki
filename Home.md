@@ -12,6 +12,25 @@ $ ls | more
 
 O output padrão do primeiro processo  ```ls``` é redirecionado para o pipe e o segundo processo ```more``` passa a receber em seu input os dados desse mesmo pipe.
 
+Pipes may be considered open files that have no corresponding image in the mounted filesystems. A process creates a new pipe by means of the pipe( ) system call, which returns a pair of file descriptors ; the process may then pass these descriptors to its descendants through fork( ) , thus sharing the pipe with them. The processes can read from the pipe by using the read( ) system call with the first file descriptor; likewise, they can write into the pipe by using the write( ) system call with the second file descriptor.
+
+POSIX defines only half-duplex pipes , so even though the pipe( ) system call returns two file descriptors, each process must close one before using the other. If a two-way flow of data is required, the processes must use two different pipes by invoking pipe( ) twice.
+
+2 - Chamada de sistema
+
+Um pipe pode ser criado com as chamadas pipe(2) e pipe2(2):
+
+```c
+int pipe (int pipefd[2]); 
+int pipe2 (int pipefd[2], int flags);
+```
+
+As flags que podem ser passadas como parâmetro são as seguintes:
+FLAGS
+
+No vetor de arquivos abertos do processo, a posição indicada por pfd[0] é aberta apenas para leitura (O_RDONLY) e a posição pfd[1] é aberta apenas para escrita (O_WRONLY). Assim, um pipe é usado tipicamente para que um processo escreva dados e outro os leia.
+
+
 3 - Estrutura de Dados 
 
 O Pipe possui uma estrutura essencial, ```pipe_inode_info``` , que faz parte das estruturas dos arquivos de Pipe, como por exemplo o inode.
