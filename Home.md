@@ -29,6 +29,15 @@ int pipe (int pipefd[2]);
 int pipe2 (int pipefd[2], int flags);
 ```
 
+```c
+asmlinkage long sys_pipe2(int __user *fildes, int flags);
+```
+
+```c
+#define __NR_pipe2				311
+__SYSCALL(311, sys_pipe2, 2)
+```
+
 As flags que podem ser passadas como parâmetro são as seguintes:
 
 ### O_CLOEXEC
