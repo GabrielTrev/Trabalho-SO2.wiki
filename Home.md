@@ -657,7 +657,13 @@ struct pipe_inode_info *alloc_pipe_info(void)
 	// Soma o numero de buffers de pipe na quantidade contabilizada para
 	// o usuario
 	user_bufs = account_pipe_buffers(user, 0, pipe_bufs);
-
+        
+        /* Maximum allocatable pages per user. Hard limit is unset by default, soft
+         * matches default values.
+         */
+        //unsigned long pipe_user_pages_hard;
+        //unsigned long pipe_user_pages_soft = PIPE_DEF_BUFFERS * INR_OPEN_CUR;
+        
 	// Se a quantidade de buffers passar do soft limit para o usuario, 
 	// aloca apenas um buffer
 	if (too_many_pipe_buffers_soft(user_bufs)) {
