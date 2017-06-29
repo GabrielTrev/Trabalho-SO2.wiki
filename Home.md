@@ -324,7 +324,7 @@ Em uma ultima análise, na imagem abaixo, temos o vetor de buffers, que se basei
 ![](https://github.com/GabrielTrev/Trabalho-SO2/blob/master/Buffers.jpg)
 
 Calculo da próxima posição do Buffer
-https://github.com/GabrielTrev/Trabalho-SO2/blob/master/And.jpg
+![](https://github.com/GabrielTrev/Trabalho-SO2/blob/master/And.jpg)
 
 ## 4. Criação do pipe  
 
