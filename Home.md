@@ -466,12 +466,39 @@ ssize_t __vfs_read(struct file *file, char __user *buf, size_t count,
 		   loff_t *pos)
 {
 	if (file->f_op->read)
+                //Como pipefifo_fops não possui operação read, verifica se possui operação read_iter.
 		return file->f_op->read(file, buf, count, pos);
 	else if (file->f_op->read_iter)
+                /* Chama a função new_sync_read().
+                 * Esta função é responsável por instanciar algumas variáveis utilizadas nas operações
+                 * e em seguida chamar a função read_iter.
+                 */
 		return new_sync_read(file, buf, count, pos);
 	else
 		return -EINVAL;
 }
+```
+
+```c
+struct iov_iter {
+	int type;
+	size_t iov_offset;
+	size_t count;
+	union {
+		const struct iovec *iov;
+		const struct kvec *kvec;
+		const struct bio_vec *bvec;
+		struct pipe_inode_info *pipe;
+	};
+	union {
+		unsigned long nr_segs;
+		struct {
+			int idx;
+			int start_idx;
+		};
+	};
+};
+
 ```
 
 ```c
