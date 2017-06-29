@@ -40,7 +40,16 @@ Em /asm/unistd.h
 __SYSCALL(311, sys_pipe2, 2)
 ```
 
-As flags que podem ser passadas como parâmetro são as seguintes:
+As flags que podem ser passadas como parâmetro são as seguintes: O_CLOEXEC, O_DIRECT e O_NONBLOCK. No início da criação do pipe é feita uma verificação se a flag passada como parâmetro é uma dessas:
+
+```c
+static int __do_pipe_flags(int *fd, struct file **files, int flags)
+{
+        ...
+	if (flags & ~(O_CLOEXEC | O_NONBLOCK | O_DIRECT))
+		return -EINVAL;
+        ...
+```
 
 ### O_CLOEXEC
 
@@ -121,6 +130,13 @@ out:
 }
 ```
 ### O_DIRECT
+
+```c
+static inline int is_packetized(struct file *file)
+{
+	return (file->f_flags & O_DIRECT) != 0;
+}
+```
 
 ### O_NONBLOCK
 
