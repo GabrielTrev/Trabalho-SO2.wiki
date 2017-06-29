@@ -2,6 +2,15 @@
 
 Pipes são um mecanismo de comunicação interprocessos presentes em todas as versões do linux. É um fluxo de dados de mão única entre processos: todo dado escrito por um processo no pipe é encaminhado pelo kernel a outro processo que irá lê-lo.
 
+![](https://github.com/GabrielTrev/Trabalho-SO2/blob/master/Pipe.png)
+
+Um exemplo da utilização do pipe está no shell. A barra vertical | permite a criação de um pipe para a comunicação entre dois processos:
+
+```c
+$ ls | more
+```
+
+O output padrão do primeiro processo  ```ls``` é redirecionado para o pipe e o segundo processo ```more``` passa a receber em seu input os dados desse mesmo pipe.
 
 3 - Estrutura de Dados 
 
