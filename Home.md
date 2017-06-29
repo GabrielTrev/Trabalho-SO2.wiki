@@ -90,8 +90,9 @@ Em relação as demais variáveis, temos as seguintes definições:
 @w_counter: Contador de escrita
 @user: Criador do buffer
 ```
+Em uma ultima análise, na imagem abaixo, temos o vetor de buffers, que se baseia em uma lista circular, onde cada posição pode apontar para uma página na memória, onde acontece a escrita e a leitura no Pipe. Como variáveis de destaque, temos a bufs que é a própria lista, a nrbufs que representa o número de buffers com conteúdo escrito, o curbuf que é o buffer atual, onde esta acontecendo leitura ou escrita. A imagem abaixo ilustra a situação
 
-
+![](https://github.com/GabrielTrev/Trabalho-SO2/blob/master/Buffers.jpg)
 
 4 - Criação do pipe
 	A criação de um pipe é feita pelo usuário a partir das chamadas de sistema pipe e pipe2. A diferença entre as duas chamadas é que o parâmetro flags é configurado automaticamente como 0 na chamada pipe, enquanto, na chamada pipe2, ele é passado como argumento.
