@@ -14,11 +14,7 @@ O output padrão do primeiro processo  ```ls``` é redirecionado para o pipe e o
 
 Pipes podem ser considerados arquivos abertos sem uma imagem correspondente no sistema de arquivos montados. Um processo cria um novo pipe através da chamada de sistema pipe(), que retorna um par de file descriptors. O processo, então, compartilha esse descritores aos seus descendentes através de um fork(). O processo realiza a leitura do pipe através da chamada de sistema read() e a escrita no pipe através da write().
 
-Colocar imagem do shell realizando os forks
-
 POSIX define pipes como half-duplex, ou seja, mesmo que a chamada de sistema retorne dois descritores de arquivo, cada processo deveria fechar um antes de usar o outro. Caso não o faça, pode acontecer de não encontrar EOF ou de esperar por muito tempo pra poder escrever.
-
-Mostrar como isso ocorre no código
 
 ## 2. Chamada de sistema
 
@@ -185,8 +181,6 @@ if (filp->f_flags & O_NONBLOCK) {
 ```
 
 No vetor de arquivos abertos do processo, a posição indicada por pfd[0] é aberta apenas para leitura (O_RDONLY) e a posição pfd[1] é aberta apenas para escrita (O_WRONLY). Assim, não é possível escrever em pfd[0] ou ler de pfd[1].
-
-Mostrar no código porque não é possível.
 
 ## 3. Estrutura de Dados 
 
