@@ -596,6 +596,8 @@ fail_inode:
 }
 ```
 
+Função que aloca as informações do pipe
+
 ```c
 // alloc_pipe_info - aloca e inicializa informacoes do pipe
 struct pipe_inode_info *alloc_pipe_info(void)
@@ -850,8 +852,8 @@ static ssize_t pipe_read(struct kiocb *iocb, struct iov_iter *to)
 		wake_up_interruptible_sync_poll(&pipe->wait, POLLOUT | POLLWRNORM);
 		kill_fasync(&pipe->fasync_writers, SIGIO, POLL_OUT);
                 //Sinais definos em SIGINFO.h
-                //#define POLL_OUT	(__SI_POLL|2)	/* output buffers available */
-                //#define POLL_MSG	(__SI_POLL|3)	/* input message available */
+                //#define POLL_IN		(__SI_POLL|1)	/* data input available */
+                //#define POLL_OUT	        (__SI_POLL|2)	/* output buffers available */
 	}
 	if (ret > 0)
 		file_accessed(filp);
