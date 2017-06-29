@@ -128,7 +128,13 @@ out:
 ```
 ### O_DIRECT
 
-Cria um pipe que realiza operações de E/S em "packet mode".
+Cria um pipe que realiza operacoes de entrada e saída em modo de pacotes. Cada escrita, write(), ao pipe é tratada como um pacote separado e cada leitura, read() vai ler um pacote por vez.
+
+É interessante notar que escritas maiores do que PIPE_BUF bytes serão divididas em múltiplos pacotes.
+
+Se uma operação de leitura, read(), especificar um tamanho de buffer menor do que o próximo pacote, então o número de byytes requisitado é lido e os bytes em excesso são descartados. Especificar um tamanho do buffer, PIPE_BUF, é suficiente para ler os maiores pacotes possíveis. (observe o ponto anterior)
+
+Pacotes de tamanho zero não são suportados.
 
 ```c
 static inline int is_packetized(struct file *file)
@@ -167,6 +173,18 @@ pipe_read(struct kiocb *iocb, struct iov_iter *to){
 				break;
 			}
 		}
+		if (signal_pending(current)) {
+			if (!ret)
+				ret = -ERESTARTSYS;
+			break;
+		}
+		if (do_wakeup) {
+			wake_up_interruptible_sync_poll(&pipe->wait, POLLOUT | POLLWRNORM);
+ 			kill_fasync(&pipe->fasync_writers, SIGIO, POLL_OUT);
+		}
+		pipe_wait(pipe);
+	}
+	__pipe_unlock(pipe);
                 ...
 }
 ```
