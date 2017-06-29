@@ -132,6 +132,8 @@ out:
 ```
 ### O_DIRECT
 
+Cria um pipe que realiza operações de E/S em "packet mode".
+
 ```c
 static inline int is_packetized(struct file *file)
 {
