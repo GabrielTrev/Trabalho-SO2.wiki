@@ -138,7 +138,14 @@ static inline int is_packetized(struct file *file)
 	return (file->f_flags & O_DIRECT) != 0;
 }
 ```
-
+```c
+int create_pipe_files(struct file **res, int flags)
+{
+        ...
+	f->f_flags = O_WRONLY | (flags & (O_NONBLOCK | O_DIRECT));
+        ...
+}
+```
 ### O_NONBLOCK
 
 No vetor de arquivos abertos do processo, a posição indicada por pfd[0] é aberta apenas para leitura (O_RDONLY) e a posição pfd[1] é aberta apenas para escrita (O_WRONLY). Assim, não é possível escrever em pfd[0] ou ler de pfd[1].
