@@ -546,7 +546,7 @@ ssize_t __vfs_read(struct file *file, char __user *buf, size_t count,
 		return -EINVAL;
 }
 ```
-
+Uma das estruturas criadas pela função new_sync_read é o iov_iter:
 ```c
 struct iov_iter {
 	int type;
@@ -570,6 +570,7 @@ struct iov_iter {
 ```
 
 ```c
+//Estrutura que contem as operações do pipe.
 const struct file_operations pipefifo_fops = {
 	.open		= fifo_open,
 	.llseek		= no_llseek,
