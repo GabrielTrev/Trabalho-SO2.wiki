@@ -658,8 +658,8 @@ struct pipe_inode_info *alloc_pipe_info(void)
 	// o usuario
 	user_bufs = account_pipe_buffers(user, 0, pipe_bufs);
         
-        /* Maximum allocatable pages per user. Hard limit is unset by default, soft
-         * matches default values.
+        /* Maximum allocatable pages per user. Hard limit is unset 
+         * by default, soft matches default values.
          */
         //unsigned long pipe_user_pages_hard;
         //unsigned long pipe_user_pages_soft = PIPE_DEF_BUFFERS * INR_OPEN_CUR;
