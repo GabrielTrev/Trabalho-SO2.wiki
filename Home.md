@@ -308,12 +308,7 @@ Em relação as demais variáveis, temos as seguintes definições:
 @w_counter: Contador de escrita
 @user: Criador do buffer
 ```
-Em uma ultima análise, na imagem abaixo, temos o vetor de buffers, que se baseia em uma lista circular, onde cada posição pode apontar para uma página na memória, onde acontece a escrita e a leitura no Pipe. Como variáveis de destaque, temos a bufs que é a própria lista, a nrbufs que representa o número de buffers com conteúdo escrito, o curbuf que é o buffer atual, onde esta acontecendo leitura ou escrita. A imagem abaixo ilustra a situação
-
-![](https://github.com/GabrielTrev/Trabalho-SO2/blob/master/Buffers.jpg)
-
 Lembrando que as posiçoes do Buffer representam as struct buffer, como representado na figura abaixo 
-
 ```c
 struct pipe_buffer {
 	struct page *page;
@@ -323,6 +318,13 @@ struct pipe_buffer {
 	unsigned long private;
 };
 ```
+
+Em uma ultima análise, na imagem abaixo, temos o vetor de buffers, que se baseia em uma lista circular, onde cada posição pode apontar para uma página na memória, onde acontece a escrita e a leitura no Pipe. Como variáveis de destaque, temos a bufs que é a própria lista, a nrbufs que representa o número de buffers com conteúdo escrito, o curbuf que é o buffer atual, onde esta acontecendo leitura ou escrita. A imagem abaixo ilustra a situação
+
+![](https://github.com/GabrielTrev/Trabalho-SO2/blob/master/Buffers.jpg)
+
+Calculo da próxima posição do Buffer
+https://github.com/GabrielTrev/Trabalho-SO2/blob/master/And.jpg
 
 ## 4. Criação do pipe  
 
