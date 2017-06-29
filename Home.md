@@ -684,6 +684,9 @@ static ssize_t pipe_read(struct kiocb *iocb, struct iov_iter *to)
 	if (do_wakeup) {
 		wake_up_interruptible_sync_poll(&pipe->wait, POLLOUT | POLLWRNORM);
 		kill_fasync(&pipe->fasync_writers, SIGIO, POLL_OUT);
+                //Sinais definos em SIGINFO.h
+                //#define POLL_OUT	(__SI_POLL|2)	/* output buffers available */
+                //#define POLL_MSG	(__SI_POLL|3)	/* input message available */
 	}
 	if (ret > 0)
 		file_accessed(filp);
