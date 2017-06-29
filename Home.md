@@ -537,8 +537,9 @@ ssize_t __vfs_read(struct file *file, char __user *buf, size_t count,
 		return file->f_op->read(file, buf, count, pos);
 	else if (file->f_op->read_iter)
                 /* Chama a função new_sync_read().
-                 * Esta função é responsável por instanciar algumas variáveis utilizadas nas operações
-                 * e em seguida chamar a função read_iter.
+                 * Esta função é responsável por instanciar algumas 
+                 * variáveis utilizadas nas operações e em seguida 
+                 * chamar a função read_iter.
                  */
 		return new_sync_read(file, buf, count, pos);
 	else
