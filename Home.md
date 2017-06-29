@@ -647,10 +647,6 @@ struct pipe_inode_info *alloc_pipe_info(void)
 	if (pipe == NULL)
 		goto out_free_uid;
 
-	// static inline bool capable(int cap)
-	// {
-	//		return true;
-	// }
 	// Redefine o numero de buffers se o tamanho maximo de pipe for definido
 	// para um valor menor do que 64kB
 	if (pipe_bufs * PAGE_SIZE > pipe_max_size && !capable(CAP_SYS_RESOURCE))
