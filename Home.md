@@ -613,7 +613,8 @@ static ssize_t pipe_read(struct kiocb *iocb, struct iov_iter *to)
 			int error;
 
                         //Caso possua mais bytes no buffer que os solicitados
-                        //substitui o valor de chars.
+                        //substitui o valor de chars pelo numero de bytes
+                        //a serem lidos.
 			if (chars > total_len)
 				chars = total_len;
 
