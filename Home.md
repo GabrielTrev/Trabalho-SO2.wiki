@@ -53,7 +53,22 @@ static inline void __set_close_on_exec(unsigned int fd, struct fdtable *fdt)
 	__set_bit(fd, fdt->close_on_exec);
 }
 ```
+```c
+static struct fdtable * alloc_fdtable(unsigned int nr)
+{
+        struct fdtable *fdt;
+	void *data;
 
+        ...
+
+       	fdt->close_on_exec = data;
+	data += nr / BITS_PER_BYTE;
+	fdt->full_fds_bits = data;
+
+	return fdt;
+        ...
+}
+```
 ### O_DIRECT
 
 ### O_NONBLOCK
