@@ -143,7 +143,8 @@ struct pipe_buffer {
 ```
 
 ## 4 - Criação do pipe  
-	A criação de um pipe é feita pelo usuário a partir das chamadas de sistema pipe e pipe2. A diferença entre as duas chamadas é que o parâmetro flags é configurado automaticamente como 0 na chamada pipe, enquanto, na chamada pipe2, ele é passado como argumento.
+
+A criação de um pipe é feita pelo usuário a partir das chamadas de sistema pipe e pipe2. A diferença entre as duas chamadas é que o parâmetro flags é configurado automaticamente como 0 na chamada pipe, enquanto, na chamada pipe2, ele é passado como argumento.
 
 ```c
 // Chamada de sistema pipe - chama pipe2 com flags = 0
