@@ -1,4 +1,4 @@
-# 1- Introdução
+## 1- Introdução
 
 Pipes são um mecanismo de comunicação interprocessos presentes em todas as versões do linux. É um fluxo de dados de mão única entre processos: todo dado escrito por um processo no pipe é encaminhado pelo kernel a outro processo que irá lê-lo.
 
@@ -31,7 +31,7 @@ FLAGS
 No vetor de arquivos abertos do processo, a posição indicada por pfd[0] é aberta apenas para leitura (O_RDONLY) e a posição pfd[1] é aberta apenas para escrita (O_WRONLY). Assim, um pipe é usado tipicamente para que um processo escreva dados e outro os leia.
 
 
-3 - Estrutura de Dados 
+### 3 - Estrutura de Dados 
 
 O Pipe possui uma estrutura essencial, ```pipe_inode_info``` , que faz parte das estruturas dos arquivos de Pipe, como por exemplo o inode.
 Abaixo, temos a implementação dessa estrutura:
@@ -137,7 +137,7 @@ struct pipe_buffer {
 };
 ```
 
-4 - Criação do pipe  
+## 4 - Criação do pipe  
 	A criação de um pipe é feita pelo usuário a partir das chamadas de sistema pipe e pipe2. A diferença entre as duas chamadas é que o parâmetro flags é configurado automaticamente como 0 na chamada pipe, enquanto, na chamada pipe2, ele é passado como argumento.
 
 ```c
