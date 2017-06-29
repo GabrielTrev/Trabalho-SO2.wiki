@@ -49,6 +49,7 @@ static int __do_pipe_flags(int *fd, struct file **files, int flags)
 	if (flags & ~(O_CLOEXEC | O_NONBLOCK | O_DIRECT))
 		return -EINVAL;
         ...
+}
 ```
 
 ### O_CLOEXEC
