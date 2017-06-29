@@ -302,7 +302,9 @@ SYSCALL_DEFINE1(pipe, int __user *, fildes)
 {
 	return sys_pipe2(fildes, 0);
 }
+```
 
+```c
 // Chamada de sistema pipe2 - responsável pela criação de um novo pipe
 SYSCALL_DEFINE2(pipe2, int __user *, fildes, int, flags)
 {
