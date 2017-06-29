@@ -26,7 +26,12 @@ int pipe2 (int pipefd[2], int flags);
 ```
 
 As flags que podem ser passadas como parâmetro são as seguintes:
-FLAGS
+
+### O_CLOEXEC
+
+### O_DIRECT
+
+### O_NONBLOCK
 
 No vetor de arquivos abertos do processo, a posição indicada por pfd[0] é aberta apenas para leitura (O_RDONLY) e a posição pfd[1] é aberta apenas para escrita (O_WRONLY). Assim, um pipe é usado tipicamente para que um processo escreva dados e outro os leia.
 
