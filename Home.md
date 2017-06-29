@@ -92,6 +92,18 @@ Em uma ultima análise, na imagem abaixo, temos o vetor de buffers, que se basei
 
 ![](https://github.com/GabrielTrev/Trabalho-SO2/blob/master/Buffers.jpg)
 
+Lembrando que as posiçoes do Buffer representam as struct buffer, como representado na figura abaixo 
+
+```c
+struct pipe_buffer {
+	struct page *page;
+	unsigned int offset, len;
+	const struct pipe_buf_operations *ops;
+	unsigned int flags;
+	unsigned long private;
+};
+```
+
 4 - Criação do pipe
 	A criação de um pipe é feita pelo usuário a partir das chamadas de sistema pipe e pipe2. A diferença entre as duas chamadas é que o parâmetro flags é configurado automaticamente como 0 na chamada pipe, enquanto, na chamada pipe2, ele é passado como argumento.
 
