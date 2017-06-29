@@ -146,7 +146,9 @@ int create_pipe_files(struct file **res, int flags)
 ```
 ### O_NONBLOCK
 Essa flag, quando setada, faz com que o comando open() para leitura apenas retorne sem atraso. Já a mesma operação para escrita irá retornar erro se não houver outro processo com o arquivo aberto para leitura.
+
 No caso dessa flag não estar setada a tentativa de abrir o arquivo em modo leitura irá bloquear a thread que fez a chamada até que outra thread abra o arquivo para escrita, da mesma forma irá ocorrer na abertura para escrita, bloqueando até que outra abra para leitura.
+
 A chamada de sistema fcntl() poderia realizar a mesma funcao, mas para evitar mais chamadas, a verificação é realizada no código pipe.c nas implementações da leitura pipe_read() e escrita pipe_write().
 
 ```c
