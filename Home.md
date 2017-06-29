@@ -136,6 +136,20 @@ Se uma operação de leitura, read(), especificar um tamanho de buffer menor do 
 
 Pacotes de tamanho zero não são suportados.
 
+Em include/asm/limits.h
+```c
+#ifndef __ASM_PIPE_H
+#define __ASM_PIPE_H
+
+#ifndef PAGE_SIZE
+#include <asm/page.h>
+#endif
+
+#define PIPE_BUF	PAGE_SIZE
+
+#endif
+```
+
 ```c
 static inline int is_packetized(struct file *file)
 {
