@@ -81,19 +81,16 @@ static void anon_pipe_buf_release(struct pipe_inode_info *pipe,
 ```
 
 
+
+
 ```Java
 Em relação as demais variáveis, temos as seguintes definições: 
-@nrbufs: O número de buffers vazios no Pipe.
-@buffers: O número total de buffers.
-@curbuf: Digamos que é o buffer atual, onde será a  próxima escrita.
-@tmp_page: Uma página, “em espera”, para ser utilizada quando necessário
-@readers: Número de leitores no pipe
-@writers: Número de escritores no pipe
 @waiting_writers: Número de escritores esperando
 @r_counter: Contador de leitura
-@bufs: O próprio buffer struct
-@user: Cria o buffer
+@w_counter: Contador de escrita
+@user: Criador do buffer
 ```
+
 
 
 4 - Criação do pipe
