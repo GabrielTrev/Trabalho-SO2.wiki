@@ -149,6 +149,27 @@ int create_pipe_files(struct file **res, int flags)
 }
 ```
 ### O_NONBLOCK
+Essa flag previne que um arquivo fique aberto e bloqueado por muito tempo.A chamada de sistema fcntl() poderia realizar a mesma funcao, mas para evitar mais chamadas, a verificação é realizada no código pipe.c na implementação da leitura pipe_read().
+
+```c
+pipe_read(struct kiocb *iocb, struct iov_iter *to){
+                ...
+		if (!pipe->waiting_writers) {
+			/* syscall merging: Usually we must not sleep
+			 * if O_NONBLOCK is set, or if we got some data.
+			 * But if a writer sleeps in kernel space, then
+			 * we can wait for that data without violating POSIX.
+			 */
+			if (ret)
+				break;
+			if (filp->f_flags & O_NONBLOCK) {
+				ret = -EAGAIN;
+				break;
+			}
+		}
+                ...
+}
+```
 
 No vetor de arquivos abertos do processo, a posição indicada por pfd[0] é aberta apenas para leitura (O_RDONLY) e a posição pfd[1] é aberta apenas para escrita (O_WRONLY). Assim, não é possível escrever em pfd[0] ou ler de pfd[1].
 
