@@ -1,4 +1,4 @@
-## 1- Introdução
+## 1. Introdução
 
 Pipes são um mecanismo de comunicação interprocessos presentes em todas as versões do linux. É um fluxo de dados de mão única entre processos: todo dado escrito por um processo no pipe é encaminhado pelo kernel a outro processo que irá lê-lo.
 
@@ -16,7 +16,8 @@ Pipes may be considered open files that have no corresponding image in the mount
 
 POSIX defines only half-duplex pipes , so even though the pipe( ) system call returns two file descriptors, each process must close one before using the other. If a two-way flow of data is required, the processes must use two different pipes by invoking pipe( ) twice.
 
-## 2 - Chamada de sistema
+
+## 2. Chamada de sistema
 
 Um pipe pode ser criado com as chamadas pipe(2) e pipe2(2):
 
@@ -35,8 +36,7 @@ As flags que podem ser passadas como parâmetro são as seguintes:
 
 No vetor de arquivos abertos do processo, a posição indicada por pfd[0] é aberta apenas para leitura (O_RDONLY) e a posição pfd[1] é aberta apenas para escrita (O_WRONLY). Assim, um pipe é usado tipicamente para que um processo escreva dados e outro os leia.
 
-
-## 3 - Estrutura de Dados 
+## 3. Estrutura de Dados 
 
 O Pipe possui uma estrutura essencial, ```pipe_inode_info``` , que faz parte das estruturas dos arquivos de Pipe, como por exemplo o inode.
 Abaixo, temos a implementação dessa estrutura:
@@ -142,7 +142,7 @@ struct pipe_buffer {
 };
 ```
 
-## 4 - Criação do pipe  
+## 4. Criação do pipe  
 
 A criação de um pipe é feita pelo usuário a partir das chamadas de sistema pipe e pipe2. A diferença entre as duas chamadas é que o parâmetro flags é configurado automaticamente como 0 na chamada pipe, enquanto, na chamada pipe2, ele é passado como argumento.
 
@@ -478,7 +478,7 @@ out_free_uid:
 }
 ```
 
-## 5- Operações com pipes  
+## 5. Operações com pipes  
       Para os processos que utilizam um pipe, o mesmo é representado como um arquivo comum, entretanto sabemos que um pipe difere de arquivos comuns, pois um pipe nunca chega a ser gravado na memória secundária, existindo somente na memória primária. É por conta desta distinção que se faz necessário armazenar na estrutura do arquivo uma referência para as funções que devem ser chamadas para realizar as operações relacionadas a um arquivo.
 	Desta forma, qualquer operação de leitura/escrita deve ser feita utilizando a chamada de sistema padrão para arquivos, que será responsável por chamar a função correta para o caso dos pipes.
 
