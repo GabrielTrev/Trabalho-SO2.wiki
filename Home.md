@@ -670,6 +670,7 @@ out:
 }
 ```
 
+algoritmo pra escrita no pipe:
 ```c
 static ssize_t
 pipe_write(struct kiocb *iocb, struct iov_iter *from)
