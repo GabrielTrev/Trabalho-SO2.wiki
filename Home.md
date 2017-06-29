@@ -149,7 +149,7 @@ int create_pipe_files(struct file **res, int flags)
 }
 ```
 ### O_NONBLOCK
-Essa flag previne que um arquivo fique aberto e bloqueado por muito tempo.A chamada de sistema fcntl() poderia realizar a mesma funcao, mas para evitar mais chamadas, a verificação é realizada no código pipe.c na implementação da leitura pipe_read().
+Essa flag previne que um arquivo fique aberto e bloqueado por muito tempo.A chamada de sistema fcntl() poderia realizar a mesma funcao, mas para evitar mais chamadas, a verificação é realizada no código pipe.c nas implementações da leitura pipe_read() e escrita pipe_write().
 
 ```c
 pipe_read(struct kiocb *iocb, struct iov_iter *to){
@@ -166,6 +166,19 @@ pipe_read(struct kiocb *iocb, struct iov_iter *to){
 				ret = -EAGAIN;
 				break;
 			}
+		}
+                ...
+}
+```
+
+```c
+pipe_write(struct kiocb *iocb, struct iov_iter *from)
+{
+...
+if (filp->f_flags & O_NONBLOCK) {
+			if (!ret)
+				ret = -EAGAIN;
+			break;
 		}
                 ...
 }
