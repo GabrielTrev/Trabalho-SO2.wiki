@@ -33,7 +33,7 @@ As flags que podem ser passadas como parâmetro são as seguintes:
 
 ### O_CLOEXEC
 
-Realiza o fechamento automático do pipe quando a chamada de sistema exec() é executada.
+Realiza o fechamento automático do pipe quando a chamada de sistema exec() é executada. Para isso, seta a flag FD_CLOEXEC nos dois novos descritores de arquivos.
 
 Em fs/file.c
 
