@@ -713,19 +713,21 @@ Para os processos que utilizam um pipe, o mesmo é representado como um arquivo 
 Desta forma, qualquer operação de leitura/escrita deve ser feita utilizando a chamada de sistema padrão para arquivos, que será responsável por chamar a função correta para o caso dos pipes.
 
 ```c
-//SYCSCALL read
-SYSCALL_DEFINE3(read, unsigned int, fd, char __user *, buf, size_t, count)
+//Syscall write
+SYSCALL_DEFINE3(write, unsigned int, fd, const char __user *, buf,
+		size_t, count)
 {
 	struct fd f = fdget_pos(fd);
 	ssize_t ret = -EBADF;
 
 	if (f.file) {
 		loff_t pos = file_pos_read(f.file);
-		ret = vfs_read(f.file, buf, count, &pos);
+		ret = vfs_write(f.file, buf, count, &pos);
 		if (ret >= 0)
 			file_pos_write(f.file, pos);
 		fdput_pos(f);
 	}
+
 	return ret;
 }
 ```
@@ -733,17 +735,13 @@ SYSCALL_DEFINE3(read, unsigned int, fd, char __user *, buf, size_t, count)
 ```c
 ssize_t __vfs_read(struct file *file, char __user *buf, size_t count,
 		   loff_t *pos)
+ssize_t __vfs_write(struct file *file, const char __user *p, size_t count,
+		    loff_t *pos)
 {
-	if (file->f_op->read)
-                //Como pipefifo_fops não possui operação read, verifica se possui operação read_iter.
-		return file->f_op->read(file, buf, count, pos);
-	else if (file->f_op->read_iter)
-                /* Chama a função new_sync_read().
-                 * Esta função é responsável por instanciar algumas 
-                 * variáveis utilizadas nas operações e em seguida 
-                 * chamar a função read_iter.
-                 */
-		return new_sync_read(file, buf, count, pos);
+	if (file->f_op->write)
+		return file->f_op->write(file, p, count, pos);
+	else if (file->f_op->write_iter)
+		return new_sync_write(file, p, count, pos);
 	else
 		return -EINVAL;
 }
@@ -786,26 +784,23 @@ const struct file_operations pipefifo_fops = {
 ```
 
 ```c
-static ssize_t pipe_read(struct kiocb *iocb, struct iov_iter *to)
+static ssize_t
+pipe_read(struct kiocb *iocb, struct iov_iter *to)
 {
-        //Total de bytes que deve ser lida.
 	size_t total_len = iov_iter_count(to);
-        //Informações sobre os arquivos.
 	struct file *filp = iocb->ki_filp;
 	struct pipe_inode_info *pipe = filp->private_data;
 	int do_wakeup;
 	ssize_t ret;
 
-	/* Ler 0 bytes, returna 0. */
+	/* Null read succeeds. */
 	if (unlikely(total_len == 0))
 		return 0;
 
 	do_wakeup = 0;
 	ret = 0;
-        //Bloqueia o mutex do pipe.
 	__pipe_lock(pipe);
 	for (;;) {
-                //Verifica se há algum buffer a ser lido.
 		int bufs = pipe->nrbufs;
 		if (bufs) {
 			int curbuf = pipe->curbuf;
@@ -814,9 +809,6 @@ static ssize_t pipe_read(struct kiocb *iocb, struct iov_iter *to)
 			size_t written;
 			int error;
 
-                        //Caso possua mais bytes no buffer que os solicitados
-                        //substitui o valor de chars pelo numero de bytes
-                        //a serem lidos.
 			if (chars > total_len)
 				chars = total_len;
 
@@ -827,7 +819,6 @@ static ssize_t pipe_read(struct kiocb *iocb, struct iov_iter *to)
 				break;
 			}
 
-                        //Chama a função que efetivamente copia os dados para o user space.
 			written = copy_page_to_iter(buf->page, buf->offset, chars, to);
 			if (unlikely(written < chars)) {
 				if (!ret)
@@ -889,198 +880,9 @@ static ssize_t pipe_read(struct kiocb *iocb, struct iov_iter *to)
 	if (do_wakeup) {
 		wake_up_interruptible_sync_poll(&pipe->wait, POLLOUT | POLLWRNORM);
 		kill_fasync(&pipe->fasync_writers, SIGIO, POLL_OUT);
-                //Sinais definos em SIGINFO.h
-                //#define POLL_IN		(__SI_POLL|1)	/* data input available */
-                //#define POLL_OUT	        (__SI_POLL|2)	/* output buffers available */
 	}
 	if (ret > 0)
 		file_accessed(filp);
-	return ret;
-}
-```
-
-```c
-static size_t copy_page_to_iter_pipe(struct page *page, size_t offset, size_t bytes,
-			 struct iov_iter *i)
-{
-	struct pipe_inode_info *pipe = i->pipe;
-	struct pipe_buffer *buf;
-	size_t off;
-	int idx;
-
-	if (unlikely(bytes > i->count))
-		bytes = i->count;
-
-	if (unlikely(!bytes))
-		return 0;
-
-	if (!sanity(i))
-		return 0;
-
-	off = i->iov_offset;
-	idx = i->idx;
-	buf = &pipe->bufs[idx];
-	if (off) {
-		if (offset == off && buf->page == page) {
-			/* merge with the last one */
-			buf->len += bytes;
-			i->iov_offset += bytes;
-			goto out;
-		}
-		idx = next_idx(idx, pipe);
-		buf = &pipe->bufs[idx];
-	}
-	if (idx == pipe->curbuf && pipe->nrbufs)
-		return 0;
-	pipe->nrbufs++;
-	buf->ops = &page_cache_pipe_buf_ops;
-	get_page(buf->page = page);
-	buf->offset = offset;
-	buf->len = bytes;
-	i->iov_offset = offset + bytes;
-	i->idx = idx;
-out:
-	i->count -= bytes;
-	return bytes;
-}
-```
-
-algoritmo pra escrita no pipe:
-```c
-static ssize_t
-pipe_write(struct kiocb *iocb, struct iov_iter *from)
-{
-	struct file *filp = iocb->ki_filp;
-	struct pipe_inode_info *pipe = filp->private_data;
-	ssize_t ret = 0;
-	int do_wakeup = 0;
-	size_t total_len = iov_iter_count(from);
-	ssize_t chars;
-
-	/* Null write succeeds. */
-	if (unlikely(total_len == 0))
-		return 0;
-
-	__pipe_lock(pipe);
-
-	if (!pipe->readers) {
-		send_sig(SIGPIPE, current, 0);
-		ret = -EPIPE;
-		goto out;
-	}
-
-	/* We try to merge small writes */
-	chars = total_len & (PAGE_SIZE-1); /* size of the last buffer */
-	if (pipe->nrbufs && chars != 0) {
-		int lastbuf = (pipe->curbuf + pipe->nrbufs - 1) &
-							(pipe->buffers - 1);
-		struct pipe_buffer *buf = pipe->bufs + lastbuf;
-		int offset = buf->offset + buf->len;
-
-		if (buf->ops->can_merge && offset + chars <= PAGE_SIZE) {
-			ret = pipe_buf_confirm(pipe, buf);
-			if (ret)
-				goto out;
-
-			ret = copy_page_from_iter(buf->page, offset, chars, from);
-			if (unlikely(ret < chars)) {
-				ret = -EFAULT;
-				goto out;
-			}
-			do_wakeup = 1;
-			buf->len += ret;
-			if (!iov_iter_count(from))
-				goto out;
-		}
-	}
-
-	for (;;) {
-		int bufs;
-
-		if (!pipe->readers) {
-			send_sig(SIGPIPE, current, 0);
-			if (!ret)
-				ret = -EPIPE;
-			break;
-		}
-		bufs = pipe->nrbufs;
-		if (bufs < pipe->buffers) {
-			int newbuf = (pipe->curbuf + bufs) & (pipe->buffers-1);
-			struct pipe_buffer *buf = pipe->bufs + newbuf;
-			struct page *page = pipe->tmp_page;
-			int copied;
-
-			if (!page) {
-				page = alloc_page(GFP_HIGHUSER | __GFP_ACCOUNT);
-				if (unlikely(!page)) {
-					ret = ret ? : -ENOMEM;
-					break;
-				}
-				pipe->tmp_page = page;
-			}
-			/* Always wake up, even if the copy fails. Otherwise
-			 * we lock up (O_NONBLOCK-)readers that sleep due to
-			 * syscall merging.
-			 * FIXME! Is this really true?
-			 */
-			do_wakeup = 1;
-			copied = copy_page_from_iter(page, 0, PAGE_SIZE, from);
-			if (unlikely(copied < PAGE_SIZE && iov_iter_count(from))) {
-				if (!ret)
-					ret = -EFAULT;
-				break;
-			}
-			ret += copied;
-
-			/* Insert it into the buffer array */
-			buf->page = page;
-			buf->ops = &anon_pipe_buf_ops;
-			buf->offset = 0;
-			buf->len = copied;
-			buf->flags = 0;
-			if (is_packetized(filp)) {
-				buf->ops = &packet_pipe_buf_ops;
-				buf->flags = PIPE_BUF_FLAG_PACKET;
-			}
-			pipe->nrbufs = ++bufs;
-			pipe->tmp_page = NULL;
-
-			if (!iov_iter_count(from))
-				break;
-		}
-		if (bufs < pipe->buffers)
-			continue;
-		if (filp->f_flags & O_NONBLOCK) {
-			if (!ret)
-				ret = -EAGAIN;
-			break;
-		}
-		if (signal_pending(current)) {
-			if (!ret)
-				ret = -ERESTARTSYS;
-			break;
-		}
-		if (do_wakeup) {
-			wake_up_interruptible_sync_poll(&pipe->wait, POLLIN | POLLRDNORM);
-			kill_fasync(&pipe->fasync_readers, SIGIO, POLL_IN);
-			do_wakeup = 0;
-		}
-		pipe->waiting_writers++;
-		pipe_wait(pipe);
-		pipe->waiting_writers--;
-	}
-out:
-	__pipe_unlock(pipe);
-	if (do_wakeup) {
-		wake_up_interruptible_sync_poll(&pipe->wait, POLLIN | POLLRDNORM);
-		kill_fasync(&pipe->fasync_readers, SIGIO, POLL_IN);
-	}
-	if (ret > 0 && sb_start_write_trylock(file_inode(filp)->i_sb)) {
-		int err = file_update_time(filp);
-		if (err)
-			ret = err;
-		sb_end_write(file_inode(filp)->i_sb);
-	}
 	return ret;
 }
 ```
