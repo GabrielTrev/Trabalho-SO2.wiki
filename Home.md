@@ -767,6 +767,12 @@ struct iov_iter {
 
 ```
 
+Após criar as estruturas necessárias, a função de escrita aponta para a função write_iter, do fops apontado pelas operações do arquivo do pipe:
+
+```c
+return file->f_op->write_iter(kio, iter);
+```
+
 ```c
 //Estrutura que contem as operações do pipe.
 const struct file_operations pipefifo_fops = {
