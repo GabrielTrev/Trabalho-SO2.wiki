@@ -982,12 +982,16 @@ pipe_read(struct kiocb *iocb, struct iov_iter *to)
 	for (;;) {
 		int bufs = pipe->nrbufs;
 		if (bufs) {
+                        // Recupera referencia para o primeiro buffer a ser lido
 			int curbuf = pipe->curbuf;
 			struct pipe_buffer *buf = pipe->bufs + curbuf;
 			size_t chars = buf->len;
 			size_t written;
 			int error;
 
+                        // Caso o leitor queira mais bytes que a quantidade disponivel
+                        // Copia somente os que estão disponiveis neste buffer
+                        // O restante fica para outra iteração
 			if (chars > total_len)
 				chars = total_len;
 
@@ -1004,6 +1008,7 @@ pipe_read(struct kiocb *iocb, struct iov_iter *to)
 					ret = -EFAULT;
 				break;
 			}
+                        // Ajusta os offsets
 			ret += chars;
 			buf->offset += chars;
 			buf->len -= chars;
@@ -1014,6 +1019,7 @@ pipe_read(struct kiocb *iocb, struct iov_iter *to)
 				buf->len = 0;
 			}
 
+                        // Esvaziou o buffer? é necessário liberar a página
 			if (!buf->len) {
 				pipe_buf_release(pipe, buf);
 				curbuf = (curbuf + 1) & (pipe->buffers - 1);
@@ -1021,7 +1027,9 @@ pipe_read(struct kiocb *iocb, struct iov_iter *to)
 				pipe->nrbufs = --bufs;
 				do_wakeup = 1;
 			}
+                        // Subtrai os bytes que já foram lidos
 			total_len -= chars;
+                        // Leitura concluida, sai do loop.
 			if (!total_len)
 				break;	/* common path: read succeeded */
 		}
@@ -1038,6 +1046,7 @@ pipe_read(struct kiocb *iocb, struct iov_iter *to)
 			if (ret)
 				break;
 			if (filp->f_flags & O_NONBLOCK) {
+                                // Sem escritores? volte mais tarde
 				ret = -EAGAIN;
 				break;
 			}
@@ -1048,11 +1057,13 @@ pipe_read(struct kiocb *iocb, struct iov_iter *to)
 			break;
 		}
 		if (do_wakeup) {
+                        // Acorda o processo em espera pra escrita
 			wake_up_interruptible_sync_poll(&pipe->wait, POLLOUT | POLLWRNORM);
  			kill_fasync(&pipe->fasync_writers, SIGIO, POLL_OUT);
 		}
 		pipe_wait(pipe);
 	}
+        // Libera o mutex
 	__pipe_unlock(pipe);
 
 	/* Signal writers asynchronously that there is more room. */
