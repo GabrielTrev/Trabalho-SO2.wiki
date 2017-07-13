@@ -793,38 +793,54 @@ Por fim, a função pipe_write é utilizada para fazer a escrita dos dados
 static ssize_t
 pipe_write(struct kiocb *iocb, struct iov_iter *from)
 {
+        //Recupera o inode do pipe a partir do iocb
 	struct file *filp = iocb->ki_filp;
 	struct pipe_inode_info *pipe = filp->private_data;
+
 	ssize_t ret = 0;
 	int do_wakeup = 0;
+        //Recupera o numero de caracteres a serem copiados do iov_iter
 	size_t total_len = iov_iter_count(from);
 	ssize_t chars;
 
 	/* Null write succeeds. */
+        //Escrita nula, sucesso sempre
 	if (unlikely(total_len == 0))
 		return 0;
 
+        //Trava o mutex do pipe
 	__pipe_lock(pipe);
 
+        //Caso o pipe não tenha nenhum leitor, gera o erro broken pipe
 	if (!pipe->readers) {
 		send_sig(SIGPIPE, current, 0);
 		ret = -EPIPE;
 		goto out;
 	}
 
+        /*
+         * Tenta anexar o começo da escrita ao fim da página que representa o
+         * Buffer anterior, dessa maneira escritas pequenas não utilizam uma página inteira
+         * Ou é possivel alocar somente uma página nova para uma escrita maior que o tamanho
+         * da página.
+         */
 	/* We try to merge small writes */
-	chars = total_len & (PAGE_SIZE-1); /* size of the last buffer */
+	chars = total_len & (PAGE_SIZE-1); /* Calcula o número de bytes que tentaremos escrever */
 	if (pipe->nrbufs && chars != 0) {
+                //Calcula o indice do buffer a ser utilizado e recupera sua referencia
 		int lastbuf = (pipe->curbuf + pipe->nrbufs - 1) &
 							(pipe->buffers - 1);
 		struct pipe_buffer *buf = pipe->bufs + lastbuf;
 		int offset = buf->offset + buf->len;
 
+                // Verifica se o número de caracteres a serem escritos
+                // Cabem na página anterior.
 		if (buf->ops->can_merge && offset + chars <= PAGE_SIZE) {
 			ret = pipe_buf_confirm(pipe, buf);
 			if (ret)
 				goto out;
 
+                        //Faz a escrita para a memória.
 			ret = copy_page_from_iter(buf->page, offset, chars, from);
 			if (unlikely(ret < chars)) {
 				ret = -EFAULT;
@@ -832,14 +848,16 @@ pipe_write(struct kiocb *iocb, struct iov_iter *from)
 			}
 			do_wakeup = 1;
 			buf->len += ret;
+                        // Caso não haja mais bytes a serem escritos, vai para out.
 			if (!iov_iter_count(from))
 				goto out;
 		}
 	}
 
+        //loop de escrita
 	for (;;) {
 		int bufs;
-
+                // sem leitores, broken pipe
 		if (!pipe->readers) {
 			send_sig(SIGPIPE, current, 0);
 			if (!ret)
@@ -847,12 +865,13 @@ pipe_write(struct kiocb *iocb, struct iov_iter *from)
 			break;
 		}
 		bufs = pipe->nrbufs;
+                // Verifica se o pipe ainda não possue o numero maximo de buffers.
 		if (bufs < pipe->buffers) {
 			int newbuf = (pipe->curbuf + bufs) & (pipe->buffers-1);
 			struct pipe_buffer *buf = pipe->bufs + newbuf;
 			struct page *page = pipe->tmp_page;
 			int copied;
-
+                       
 			if (!page) {
 				page = alloc_page(GFP_HIGHUSER | __GFP_ACCOUNT);
 				if (unlikely(!page)) {
@@ -873,6 +892,7 @@ pipe_write(struct kiocb *iocb, struct iov_iter *from)
 					ret = -EFAULT;
 				break;
 			}
+                        // bytes copiados nessa iteração são somados ao total.
 			ret += copied;
 
 			/* Insert it into the buffer array */
@@ -888,6 +908,7 @@ pipe_write(struct kiocb *iocb, struct iov_iter *from)
 			pipe->nrbufs = ++bufs;
 			pipe->tmp_page = NULL;
 
+                        // Verifica se ainda é necessário continuar o loop.
 			if (!iov_iter_count(from))
 				break;
 		}
@@ -895,6 +916,8 @@ pipe_write(struct kiocb *iocb, struct iov_iter *from)
 			continue;
 		if (filp->f_flags & O_NONBLOCK) {
 			if (!ret)
+                                // Não bloqueante e nenhum dado foi copiado
+                                // Tentar mais tarde
 				ret = -EAGAIN;
 			break;
 		}
@@ -904,10 +927,13 @@ pipe_write(struct kiocb *iocb, struct iov_iter *from)
 			break;
 		}
 		if (do_wakeup) {
+                        // Acorda os processos na fila de escrita
 			wake_up_interruptible_sync_poll(&pipe->wait, POLLIN | POLLRDNORM);
 			kill_fasync(&pipe->fasync_readers, SIGIO, POLL_IN);
 			do_wakeup = 0;
 		}
+                // Entra em espera (libera o mutex em pipe_wait() e quando a espera acaba
+                // o bloqueia novamente).
 		pipe->waiting_writers++;
 		pipe_wait(pipe);
 		pipe->waiting_writers--;
@@ -934,19 +960,25 @@ Algoritmo para leitura do pipe
 static ssize_t
 pipe_read(struct kiocb *iocb, struct iov_iter *to)
 {
+        // Recupera o numero de dados a ser lido
 	size_t total_len = iov_iter_count(to);
+
+        // Recupera unformações do inode.
 	struct file *filp = iocb->ki_filp;
 	struct pipe_inode_info *pipe = filp->private_data;
 	int do_wakeup;
 	ssize_t ret;
 
+        // Leitura nula, retorna sucesso, 0 bytes lidos.
 	/* Null read succeeds. */
 	if (unlikely(total_len == 0))
 		return 0;
 
 	do_wakeup = 0;
 	ret = 0;
+        // Bloqueia o mutex.
 	__pipe_lock(pipe);
+        // Entra no loop de leitura.
 	for (;;) {
 		int bufs = pipe->nrbufs;
 		if (bufs) {
