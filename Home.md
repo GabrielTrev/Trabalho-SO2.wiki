@@ -782,7 +782,7 @@ const struct file_operations pipefifo_fops = {
 	.fasync		= pipe_fasync,
 };
 ```
-
+Algoritmo para leitura do pipe
 ```c
 static ssize_t
 pipe_read(struct kiocb *iocb, struct iov_iter *to)
