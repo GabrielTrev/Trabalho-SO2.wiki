@@ -733,8 +733,6 @@ SYSCALL_DEFINE3(write, unsigned int, fd, const char __user *, buf,
 ```
 
 ```c
-ssize_t __vfs_read(struct file *file, char __user *buf, size_t count,
-		   loff_t *pos)
 ssize_t __vfs_write(struct file *file, const char __user *p, size_t count,
 		    loff_t *pos)
 {
@@ -746,7 +744,7 @@ ssize_t __vfs_write(struct file *file, const char __user *p, size_t count,
 		return -EINVAL;
 }
 ```
-Uma das estruturas criadas pela função new_sync_read é o iov_iter:
+Uma das estruturas criadas pela função new_sync_write é o iov_iter:
 ```c
 struct iov_iter {
 	int type;
